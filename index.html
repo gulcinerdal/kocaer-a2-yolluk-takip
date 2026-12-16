@@ -101,7 +101,7 @@ th { background: #1e293b; color: #fff; font-weight: 700; }
   <div id="b1AkimAlan">
     <div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px">
       <select id="anaListeSec" class="inp" style="flex:1;min-width:200px" onchange="tabloCiz()"><option value="">Tüm Envanter ve Üretim Listesi</option></select>
-      <input type="file" id="excelDosya" accept=".xlsx,.xls,.csv" style="font-size:11px;padding:4px;border:1px solid #cbd5e1;border-radius:5px" onchange="excelYukle(event)">
+      <input type="file" id="excelDosya" accept=".xlsx,.xls,.csv,.json" style="font-size:11px;padding:4px;border:1px solid #cbd5e1;border-radius:5px" onchange="excelYukle(event)">
     </div>
 
     <div class="form-grid">
@@ -241,6 +241,7 @@ th { background: #1e293b; color: #fff; font-weight: 700; }
       <input type="date" id="rfTarih" onchange="haftalikOtomatikTopla()">
       <select id="rfVardiya"><option value="08:00 - 16:00 Gündüz">08:00 - 16:00 Gündüz</option><option value="16:00 - 24:00 Akşam">16:00 - 24:00 Akşam</option><option value="24:00 - 08:00 Gece">24:00 - 08:00 Gece</option></select>
       <input type="text" id="rfPersonel" placeholder="Vardiya Elemanları (Örn: Gülçin, Eşref)">
+      <input type="text" id="rfHafta" placeholder="Hafta No (Örn: 51-2026)" style="background:#dcfce7;border-color:#15803d;font-weight:700">
     </div>
 
     <div id="rfGunlukAlan">
@@ -367,12 +368,12 @@ function tabloCiz(zorlaAc) {
   document.getElementById('akimTabloSar').style.display = acik ? 'block' : 'none';
   if (!acik) return;
   const liste = (veri.akimListesi || []).map((x, i) => ({ ...x, idx: i })).filter(x => (!sec || x.ebat === sec) && (!durumFiltre || x.durum === durumFiltre) && (!ara || JSON.stringify(x).toLowerCase().includes(ara)));
-  document.getElementById('akimGovde').innerHTML = liste.map(x => `<tr><td>${x.profil||''}</td><td><b>${x.ebat||''}</b></td><td>${x.paso||''}</td><td>${x.giris||''}</td><td>${x.cikis||''}</td><td>${x.ortak||''}</td><td><button class="btn ${x.durum==='Hazırlandı'?'btn-yesil':x.durum==='Hazırlıkta'?'btn-turuncu':'btn-gri'}" onclick="durumDegis(${x.idx})">${x.durum||'Beklemede'}</button></td><td><button class="btn btn-kirmizi" onclick="kayitSil(${x.idx})">Sil</button></td></tr>`).join('');
+  document.getElementById('akimGovde').innerHTML = liste.map(x => `<tr><td>${x.profil||''}</td><td><b>${x.ebat||''}</b></td><td>${x.paso||''}</td><td>${x.giris||''}</td><td>${x.cikis||''}</td><td>${x.ortak||x.aciklamaUst||x.aciklamaAlt||''}</td><td><button class="btn ${x.durum==='Hazırlandı'?'btn-yesil':x.durum==='Hazırlıkta'?'btn-turuncu':'btn-gri'}" onclick="durumDegis(${x.idx})">${x.durum||'Beklemede'}</button></td><td><button class="btn btn-kirmizi" onclick="kayitSil(${x.idx})">Sil</button></td></tr>`).join('');
 }
 function envanterCiz() {
   const ara = document.getElementById('envArama').value.toLowerCase().trim();
   const liste = (veri.envanterListesi || []).filter(x => !ara || JSON.stringify(x).toLowerCase().includes(ara));
-  document.getElementById('envGovde').innerHTML = liste.map((x, i) => `<tr><td>${i+1}</td><td>${x.kategori||x.profil||''}</td><td><b>${x.ad||x.ebat||''}</b></td><td>${x.olcu||x.giris||''}</td><td>${x.not||x.ortak||''}</td></tr>`).join('');
+  document.getElementById('envGovde').innerHTML = liste.map((x, i) => `<tr><td>${i+1}</td><td>${x.olcu||x.kategori||''}</td><td><b>${x.ad||x.ebat||''}</b></td><td>Stok: ${x.stok ?? '-'}</td><td>Ortak: ${x.ortak ?? '-'}</td></tr>`).join('');
 }
 function kayitEkle() {
   if (!kilitKontrol()) return;
@@ -385,7 +386,7 @@ function durumDegis(i) { if (!kilitKontrol()) return; const s = ['Beklemede','Ha
 function kayitSil(i) { if (!kilitKontrol() || !confirm('Kayıt silinsin mi?')) return; veri.akimListesi.splice(i, 1); sayacGuncelle(); tabloCiz(true); bulutaKaydet(); }
 function tumunuBeklemedeYap() { if (!kilitKontrol() || !confirm('Tümü Beklemede yapılsın mı?')) return; veri.akimListesi.forEach(x => x.durum = 'Beklemede'); sayacGuncelle(); tabloCiz(true); bulutaKaydet(); }
 function listeyiTemizle() { if (!kilitKontrol() || !confirm('Tüm liste silinsin mi?')) return; veri.akimListesi = []; sayacGuncelle(); tabloCiz(false); bulutaKaydet(); }
- function haftaAraligi(tarihStr) {
+function haftaAraligi(tarihStr) {
   const d = tarihStr ? new Date(tarihStr) : new Date(), gun = d.getDay() || 7;
   const pzt = new Date(d); pzt.setDate(d.getDate() - gun + 1);
   const paz = new Date(pzt); paz.setDate(pzt.getDate() + 6);
@@ -402,22 +403,22 @@ function haftalikOtomatikTopla(uyariVer) {
 }
 function raporKaydet() {
   if (!kilitKontrol()) return;
-  const tarih = document.getElementById('rfTarih').value, vardiya = document.getElementById('rfVardiya').value, personel = document.getElementById('rfPersonel').value.trim();
+  const tarih = document.getElementById('rfTarih').value, vardiya = document.getElementById('rfVardiya').value, personel = document.getElementById('rfPersonel').value.trim(), hafta = document.getElementById('rfHafta').value.trim();
   if (aktifRfSekme === 'gunluk') {
     const kalemler = {};
     RF_SATIRLAR.forEach(r => { kalemler[r.id] = { urun: document.getElementById('u_'+r.id).value, adet: Number(document.getElementById('a_'+r.id).value)||0, bas: document.getElementById('bs_'+r.id).value, bit: document.getElementById('bt_'+r.id).value }; });
-    const kayit = { id: duzenlenenRaporId || Date.now(), tip: 'gunluk', tarih, vardiya, personel, kalemler, aciklama: document.getElementById('rfAciklama').value };
+    const kayit = { id: duzenlenenRaporId || Date.now(), tip: 'gunluk', tarih, hafta, vardiya, personel, kalemler, aciklama: document.getElementById('rfAciklama').value };
     veri.gunlukRaporlar = [kayit, ...(veri.gunlukRaporlar||[]).filter(x => x.id !== kayit.id)];
   } else {
     const kalemler = {}; RF_SATIRLAR.forEach(r => { kalemler[r.id] = Number(document.getElementById('h_'+r.id).value)||0; });
-    const kayit = { id: duzenlenenRaporId || Date.now(), tip: 'haftalik', tarih, personel, kalemler, aciklama: document.getElementById('rfHaftalikNot').value };
+    const kayit = { id: duzenlenenRaporId || Date.now(), tip: 'haftalik', tarih, hafta, personel, kalemler, aciklama: document.getElementById('rfHaftalikNot').value };
     veri.haftalikRaporlar = [kayit, ...(veri.haftalikRaporlar||[]).filter(x => x.id !== kayit.id)];
   }
   duzenlenenRaporId = null; raporListesiCiz(); bulutaKaydet(); alert('Rapor kaydedildi ve buluta aktarıldı!');
 }
 function raporYukle(id, tip) {
   const r = (tip === 'gunluk' ? veri.gunlukRaporlar : veri.haftalikRaporlar).find(x => x.id === id); if (!r) return;
-  duzenlenenRaporId = r.id; rfSekmeSec(tip); document.getElementById('rfTarih').value = r.tarih||''; document.getElementById('rfPersonel').value = r.personel||'';
+  duzenlenenRaporId = r.id; rfSekmeSec(tip); document.getElementById('rfTarih').value = r.tarih||''; document.getElementById('rfPersonel').value = r.personel||''; document.getElementById('rfHafta').value = r.hafta||'';
   if (tip === 'gunluk') { document.getElementById('rfVardiya').value = r.vardiya||''; document.getElementById('rfAciklama').value = r.aciklama||''; RF_SATIRLAR.forEach(s => { const k = r.kalemler?.[s.id]||{}; document.getElementById('u_'+s.id).value = k.urun||''; document.getElementById('a_'+s.id).value = k.adet||0; document.getElementById('bs_'+s.id).value = k.bas||''; document.getElementById('bt_'+s.id).value = k.bit||''; }); }
   else { document.getElementById('rfHaftalikNot').value = r.aciklama||''; RF_SATIRLAR.forEach(s => { document.getElementById('h_'+s.id).value = r.kalemler?.[s.id]||0; }); }
   git('bolum3');
@@ -426,26 +427,33 @@ function raporSil(id, tip) { if (!kilitKontrol() || !confirm('Rapor silinsin mi?
 function raporFormTemizle() { duzenlenenRaporId = null; document.getElementById('rfAciklama').value = ''; document.getElementById('rfHaftalikNot').value = ''; RF_SATIRLAR.forEach(s => { document.getElementById('u_'+s.id).value = ''; document.getElementById('a_'+s.id).value = 0; document.getElementById('bs_'+s.id).value = ''; document.getElementById('bt_'+s.id).value = ''; document.getElementById('h_'+s.id).value = 0; }); }
 function raporListesiCiz() {
   const tum = [...(veri.gunlukRaporlar||[]), ...(veri.haftalikRaporlar||[])];
-  document.getElementById('kayitliRaporlar').innerHTML = tum.map(r => `<div class="rapor-kart"><div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:5px"><b>${r.tip==='gunluk'?'📅 Günlük':'📊 Haftalık'} — ${r.tarih||''} ${r.vardiya||''} (${r.personel||'-'})</b><div style="display:flex;gap:4px"><button class="btn btn-turuncu" onclick="raporYukle(${r.id},'${r.tip}')">Güncelle</button><button class="btn btn-kirmizi" onclick="raporSil(${r.id},'${r.tip}')">Sil</button></div></div><small style="color:#475569">${r.aciklama||''}</small></div>`).join('');
+  document.getElementById('kayitliRaporlar').innerHTML = tum.map(r => {
+    const dolu = RF_SATIRLAR.map(s => { const v = r.tip === 'gunluk' ? (r.kalemler?.[s.id]?.adet||0) : (r.kalemler?.[s.id]||0); const u = r.tip === 'gunluk' && r.kalemler?.[s.id]?.urun ? ` (${r.kalemler[s.id].urun})` : ''; return v > 0 ? `<span style="display:inline-block;background:#fff;border:1px solid #cbd5e1;border-radius:4px;padding:2px 6px;margin:2px;font-size:10px"><b>${s.ad}${u}:</b> ${v}</span>` : ''; }).join('');
+    return `<div class="rapor-kart"><div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:5px"><b>${r.tip==='gunluk'?'📅 Günlük':'📊 Haftalık'} — ${r.tarih||''} ${r.hafta?'['+r.hafta+']':''} ${r.vardiya||''} (${r.personel||'-'})</b><div style="display:flex;gap:4px"><button class="btn btn-turuncu" onclick="raporYukle(${r.id},'${r.tip}')">Güncelle</button><button class="btn btn-kirmizi" onclick="raporSil(${r.id},'${r.tip}')">Sil</button></div></div><div style="margin-top:4px">${dolu || '<small style="color:#64748b">Adet girilmemiş</small>'}</div><small style="color:#475569;display:block;margin-top:3px">${r.aciklama||''}</small></div>`;
+  }).join('');
 }
 function raporPngIndir() { html2canvas(document.getElementById('raporAlani'), { scale: 2 }).then(c => { const a = document.createElement('a'); a.download = 'Kocaer_A2_Rapor_' + (document.getElementById('rfTarih').value||'form') + '.png'; a.href = c.toDataURL('image/png'); a.click(); }); }
 function excelYukle(e) {
   const f = e.target.files[0]; if (!f) return; const r = new FileReader();
+  if (f.name.endsWith('.json')) {
+    r.onload = ev => { const j = JSON.parse(ev.target.result); if (j.kocaer_veri) veri.akimListesi = JSON.parse(j.kocaer_veri); if (j.kocaer_envanter) veri.envanterListesi = JSON.parse(j.kocaer_envanter); if (j.kocaer_raporlar) veri.gunlukRaporlar = JSON.parse(j.kocaer_raporlar); sayacGuncelle(); tabloCiz(true); envanterCiz(); raporListesiCiz(); bulutaKaydet(); alert('JSON yedek başarıyla yüklendi!'); };
+    r.readAsText(f); return;
+  }
   r.onload = ev => { const wb = XLSX.read(ev.target.result, { type: 'binary' }); const rows = XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]]); veri.akimListesi = rows.map(x => ({ profil: x.Profil||x.PROFiL||'Genel', ebat: x.Ebat||x.EBAT||Object.values(x)[0]||'', paso: x.Paso||x.PASO||'', giris: x.Giris||x['Giriş Kasa']||'', cikis: x.Cikis||x['Çıkış / Sıyırıcı']||'', ortak: x.Not||x.Ortak||'', durum: x.Durum||'Beklemede' })); sayacGuncelle(); tabloCiz(true); bulutaKaydet(); };
   r.readAsBinaryString(f);
 }
 function excelIndir() { const ws = XLSX.utils.json_to_sheet(veri.akimListesi||[]); const wb = XLSX.utils.book_new(); XLSX.utils.book_append_sheet(wb, ws, 'AkimSemasi'); XLSX.writeFile(wb, 'Kocaer_A2_Akim_Semasi.xlsx'); }
 async function bulutaKaydet() {
   localStorage.setItem(DB_KEY, JSON.stringify(veri)); const u = document.getElementById('firebaseUrl').value.trim().replace(/\/$/,''); if (!u) return;
-  try { await fetch(u + '/a2_yollukhane.json', { method: 'PUT', body: JSON.stringify(veri) }); document.getElementById('bulutDurum').textContent = 'Buluta Kaydedildi ✓'; } catch { document.getElementById('bulutDurum').textContent = 'Yerel Kayıt ✓'; }
+  try { await fetch(u + '/kocaerA2.json', { method: 'PUT', body: JSON.stringify({ headere: veri.akimListesi, envanter: veri.envanterListesi, raporlar: veri.gunlukRaporlar, haftalikRaporlar: veri.haftalikRaporlar, guncelleme: new Date() }) }); document.getElementById('bulutDurum').textContent = 'Buluta Kaydedildi ✓'; } catch { document.getElementById('bulutDurum').textContent = 'Yerel Kayıt ✓'; }
 }
 async function buluttanYukle() {
   const loc = localStorage.getItem(DB_KEY); if (loc) veri = { ...veri, ...JSON.parse(loc) };
   const u = document.getElementById('firebaseUrl').value.trim().replace(/\/$/,'');
-  try { const res = await fetch(u + '/a2_yollukhane.json'); const d = await res.json(); if (d) { veri = { ...veri, ...d }; localStorage.setItem(DB_KEY, JSON.stringify(veri)); } document.getElementById('bulutDurum').textContent = 'Buluttan Yüklendi ✓'; } catch { document.getElementById('bulutDurum').textContent = 'Yerel Yüklendi'; }
-  sayacGuncelle(); tabloCiz(false); raporListesiCiz();
+  try { const res = await fetch(u + '/kocaerA2.json'); const d = await res.json(); if (d) { if (d.headere) veri.akimListesi = d.headere; if (d.envanter) veri.envanterListesi = d.envanter; if (d.raporlar && Array.isArray(d.raporlar)) veri.gunlukRaporlar = d.raporlar; if (d.haftalikRaporlar) veri.haftalikRaporlar = d.haftalikRaporlar; localStorage.setItem(DB_KEY, JSON.stringify(veri)); } document.getElementById('bulutDurum').textContent = 'Buluttan Yüklendi ✓'; } catch { document.getElementById('bulutDurum').textContent = 'Yerel Yüklendi'; }
+  sayacGuncelle(); tabloCiz(false); envanterCiz(); raporListesiCiz();
 }
-window.onload = () => { document.getElementById('rfTarih').value = new Date().toISOString().slice(0,10); tablolariKur(); buluttanYukle(); };
+window.onload = () => { const bugun = new Date(); document.getElementById('rfTarih').value = bugun.toISOString().slice(0,10); const hNo = Math.ceil((((bugun - new Date(bugun.getFullYear(),0,1))/86400000) + new Date(bugun.getFullYear(),0,1).getDay()+1)/7); document.getElementById('rfHafta').value = hNo + '-' + bugun.getFullYear(); tablolariKur(); buluttanYukle(); };
 </script>
 </body>
 </html>
