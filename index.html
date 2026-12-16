@@ -133,15 +133,21 @@ th { background: #1e293b; color: #fff; font-weight: 700; }
   </div>
 
   <div id="b1EnvAlan" style="display:none">
-    <input type="text" id="envArama" class="inp" placeholder="Envanter kalemi, kasa kodu veya ölçü ara..." onkeyup="envanterCiz()">
+    <div class="form-grid" style="margin-bottom:6px">
+      <input type="text" id="envAra" placeholder="Envanter kalemi, profil veya kasa adı ara..." oninput="envanterCiz()">
+      <input type="text" id="envYeniOlcu" placeholder="Profil / Seri (Örn: 55 KÖŞEBENT)">
+      <input type="text" id="envYeniAd" placeholder="Kasa / Malzeme Adı (Örn: HZ 1 PASO 1 GRŞ)">
+      <input type="number" id="envYeniStok" placeholder="Stok" value="1" min="0">
+      <input type="number" id="envYeniOrtak" placeholder="Ortak" value="0" min="0">
+      <button class="btn btn-yesil" onclick="envanterEkle()">+ Envantere Ekle</button>
+    </div>
     <div class="tablo-sar">
       <table>
-        <thead><tr><th>#</th><th>Kategori / Seri</th><th>Malzeme / Kasa Adı</th><th>Ölçü / Kod</th><th>Stok / Not</th></tr></thead>
+        <thead><tr><th>#</th><th>Profil / Seri</th><th>Malzeme / Kasa Adı</th><th style="text-align:center">Stok Adedi</th><th style="text-align:center">Ortak Kasa</th><th style="text-align:center">İşlem</th></tr></thead>
         <tbody id="envGovde"></tbody>
       </table>
     </div>
   </div>
-</div>
 
 <div id="bolum2" class="kart">
   <div class="kart-baslik">
@@ -370,12 +376,22 @@ function tabloCiz(zorlaAc) {
   const liste = (veri.akimListesi || []).map((x, i) => ({ ...x, idx: i })).filter(x => (!sec || x.ebat === sec) && (!durumFiltre || x.durum === durumFiltre) && (!ara || JSON.stringify(x).toLowerCase().includes(ara)));
   document.getElementById('akimGovde').innerHTML = liste.map(x => `<tr><td>${x.profil||''}</td><td><b>${x.ebat||''}</b></td><td>${x.paso||''}</td><td>${x.giris||''}</td><td>${x.cikis||''}</td><td>${x.ortak||x.aciklamaUst||x.aciklamaAlt||''}</td><td><button class="btn ${x.durum==='Hazırlandı'?'btn-yesil':x.durum==='Hazırlıkta'?'btn-turuncu':'btn-gri'}" onclick="durumDegis(${x.idx})">${x.durum||'Beklemede'}</button></td><td><button class="btn btn-kirmizi" onclick="kayitSil(${x.idx})">Sil</button></td></tr>`).join('');
 }
-function envanterCiz() {
-  const ara = document.getElementById('envArama').value.toLowerCase().trim();
-  const liste = (veri.envanterListesi || []).filter(x => !ara || JSON.stringify(x).toLowerCase().includes(ara));
-  document.getElementById('envGovde').innerHTML = liste.map((x, i) => `<tr><td>${i+1}</td><td>${x.olcu||x.kategori||''}</td><td><b>${x.ad||x.ebat||''}</b></td><td>Stok: ${x.stok ?? '-'}</td><td>Ortak: ${x.ortak ?? '-'}</td></tr>`).join('');
-}
-function kayitEkle() {
+<div id="b1EnvAlan" style="display:none">
+    <div class="form-grid" style="margin-bottom:6px">
+      <input type="text" id="envAra" placeholder="Envanter kalemi, profil veya kasa adı ara..." oninput="envanterCiz()">
+      <input type="text" id="envYeniOlcu" placeholder="Profil / Seri (Örn: 55 KÖŞEBENT)">
+      <input type="text" id="envYeniAd" placeholder="Kasa / Malzeme Adı (Örn: HZ 1 PASO 1 GRŞ)">
+      <input type="number" id="envYeniStok" placeholder="Stok" value="1" min="0">
+      <input type="number" id="envYeniOrtak" placeholder="Ortak" value="0" min="0">
+      <button class="btn btn-yesil" onclick="envanterEkle()">+ Envantere Ekle</button>
+    </div>
+    <div class="tablo-sar">
+      <table>
+        <thead><tr><th>#</th><th>Profil / Seri</th><th>Malzeme / Kasa Adı</th><th style="text-align:center">Stok Adedi</th><th style="text-align:center">Ortak Kasa</th><th style="text-align:center">İşlem</th></tr></thead>
+        <tbody id="envGovde"></tbody>
+      </table>
+    </div>
+  </div>function kayitEkle() {
   if (!kilitKontrol()) return;
   const ebat = document.getElementById('yeniEbat').value.trim(); if (!ebat) return alert('Ebat / Seri yazın!');
   veri.akimListesi.unshift({ profil: document.getElementById('yeniProfil').value, ebat, paso: document.getElementById('yeniPaso').value.trim(), giris: document.getElementById('yeniGiris').value.trim(), cikis: document.getElementById('yeniCikis').value.trim(), ortak: document.getElementById('yeniOrtak').value.trim(), durum: 'Beklemede' });
