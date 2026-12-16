@@ -51,17 +51,17 @@ th { background: #1e293b; color: #fff; font-weight: 700; }
 </head>
 <body>
 <button class="menu-fab" onclick="document.getElementById('menuPanel').classList.toggle('acik')">☰ Menü</button>
- <hr style="border:0;border-top:1px solid #334155;margin:8px 0">
-  <div style="background:#1e293b;border:1px solid #f59e0b;border-radius:6px;padding:7px;font-size:11px">
-    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:4px">
-      <b style="color:#fbbf24">🔔 Güncelleme Talebi Bildir</b>
-      <span id="talepSayacRozet" style="background:#dc2626;color:#fff;border-radius:10px;padding:1px 6px;font-size:10px;display:none">0</span>
-    </div>
     <input type="text" id="talepSema" placeholder="Şema / Ebat (Örn: 70 Köşebent)" style="width:100%;margin-bottom:4px;padding:4px;font-size:11px;border-radius:4px;border:1px solid #475569;background:#0f172a;color:#fff">
     <input type="text" id="talepKim" placeholder="Bildiren Personel Adı" style="width:100%;margin-bottom:4px;padding:4px;font-size:11px;border-radius:4px;border:1px solid #475569;background:#0f172a;color:#fff">
     <textarea id="talepNot" rows="2" placeholder="Değişecek ölçü veya ekstra bilgi..." style="width:100%;margin-bottom:4px;padding:4px;font-size:11px;border-radius:4px;border:1px solid #475569;background:#0f172a;color:#fff"></textarea>
     <button class="btn btn-turuncu" style="width:100%;padding:5px" onclick="talepGonder()">📨 Yetkiliye Bildiri Gönder</button>
     <div id="talepListeAlan" style="margin-top:6px;max-height:160px;overflow-y:auto"></div>
+  <hr style="border:0;border-top:1px solid #334155;margin:8px 0">
+  <div style="background:#1e293b;border:1px solid #f59e0b;border-radius:6px;padding:7px;font-size:11px">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:4px">
+      <b style="color:#fbbf24">🔔 Güncelleme Talebi Bildir</b>
+      <span id="talepSayacRozet" style="background:#dc2626;color:#fff;border-radius:10px;padding:1px 6px;font-size:10px;display:none">0</span>
+    </div>
   </div>
 <div id="menuPanel" class="menu-panel">
   <b style="font-size:12px;color:#c8102e;border-bottom:1px solid #e2e8f0;padding-bottom:4px">KOCAER A2 HIZLI MENÜ</b>
@@ -393,6 +393,9 @@ function rfSekmeSec(s) {
   if (s === 'haftalik') haftalikOtomatikTopla(false);
 }
 
+function anaEbatAdi(ebatStr) {
+  return (ebatStr || '').replace(/\s*\[.*?\]\s*/g, '').trim();
+}
 function sayacGuncelle() {
   const L = veri.akimListesi || [];
   document.getElementById('sayacHazir').textContent = L.filter(x => x.durum === 'Hazırlandı').length;
@@ -400,18 +403,20 @@ function sayacGuncelle() {
   document.getElementById('sayacBeklemede').textContent = L.filter(x => x.durum === 'Beklemede').length;
   document.getElementById('sayacEnvanter').textContent = (veri.envanterListesi || []).length;
   const sel = document.getElementById('anaListeSec'), evvel = sel.value;
-  const ebatlar = [...new Set(L.map(x => x.ebat).filter(Boolean))];
-  sel.innerHTML = '<option value="">Tüm Envanter ve Üretim Listesi (' + L.length + ')</option>' + ebatlar.map(e => `<option value="${e}">${e}</option>`).join('');
+  const anaEbatlar = [...new Set([...L.map(x => anaEbatAdi(x.ebat)), ...Object.keys(SEMA_KATALOG)].filter(Boolean))];
+  sel.innerHTML = '<option value="">Tüm Envanter ve Üretim Listesi (' + L.length + ')</option>' + anaEbatlar.map(e => `<option value="${e}">${e}</option>`).join('');
   sel.value = evvel;
 }
 function durumFiltreSec(d) { durumFiltre = d; tabloCiz(true); }
 function tabloCiz(zorlaAc) {
   const sec = document.getElementById('anaListeSec').value, ara = document.getElementById('aramaKutu').value.toLowerCase().trim();
   const acik = zorlaAc || sec !== '' || ara !== '' || durumFiltre !== '';
-  document.getElementById('akimBilgiNot').style.display = acik ? 'none' : 'block';
+  const semaKey = semaAdBul(sec);
+  excelSemaGoster(semaKey, 0);
+  document.getElementById('akimBilgiNot').style.display = (acik || semaKey) ? 'none' : 'block';
   document.getElementById('akimTabloSar').style.display = acik ? 'block' : 'none';
   if (!acik) return;
-  const liste = (veri.akimListesi || []).map((x, i) => ({ ...x, idx: i })).filter(x => (!sec || x.ebat === sec) && (!durumFiltre || x.durum === durumFiltre) && (!ara || JSON.stringify(x).toLowerCase().includes(ara)));
+  const liste = (veri.akimListesi || []).map((x, i) => ({ ...x, idx: i })).filter(x => (!sec || anaEbatAdi(x.ebat) === sec) && (!durumFiltre || x.durum === durumFiltre) && (!ara || JSON.stringify(x).toLowerCase().includes(ara)));
   document.getElementById('akimGovde').innerHTML = liste.map(x => `<tr><td>${x.profil||''}</td><td><b>${x.ebat||''}</b></td><td>${x.paso||''}</td><td>${x.giris||''}</td><td>${x.cikis||''}</td><td>${x.ortak||x.aciklamaUst||x.aciklamaAlt||''}</td><td><button class="btn ${x.durum==='Hazırlandı'?'btn-yesil':x.durum==='Hazırlıkta'?'btn-turuncu':'btn-gri'}" onclick="durumDegis(${x.idx})">${x.durum||'Beklemede'}</button></td><td><button class="btn btn-kirmizi" onclick="kayitSil(${x.idx})">Sil</button></td></tr>`).join('');
 }
 
@@ -722,26 +727,7 @@ function talepListesiCiz() {
 }
 
 const _eskiSayacGuncelle = sayacGuncelle;
-sayacGuncelle = function() {
-  _eskiSayacGuncelle();
-  const sel = document.getElementById('anaListeSec'), evvel = sel.value;
-  const mevcutOpt = new Set([...sel.options].map(o => o.value));
-  Object.keys(SEMA_KATALOG).forEach(k => {
-    if (!mevcutOpt.has(k) && !(SEMA_KATALOG[k][0] && SEMA_KATALOG[k][0]._otomatik)) {
-      const o = document.createElement('option'); o.value = k; o.textContent = '📊 ' + k; sel.appendChild(o);
-    }
-  });
-  sel.value = evvel;
-};
-
-const _eskiTabloCiz = tabloCiz;
-tabloCiz = function(zorlaAc) {
-  _eskiTabloCiz(zorlaAc);
-  const sec = document.getElementById('anaListeSec').value;
-  const semaKey = semaAdBul(sec);
-  excelSemaGoster(semaKey, 0);
-  if (semaKey) document.getElementById('akimBilgiNot').style.display = 'none';
-};
+sayacGuncelle = function() { _eskiSayacGuncelle(); };
 
 const _eskiKilitDegistir = kilitDegistir;
 kilitDegistir = function() { _eskiKilitDegistir(); if (aktifSemaKey) excelSemaGoster(aktifSemaKey, aktifSemaSekmeIdx); };
