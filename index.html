@@ -322,7 +322,8 @@ function tablolariKur() {
     `<tr><td style="font-weight:700">${r.ad}</td><td><input id="u_${r.id}" placeholder="Örn"></td><td><input type="number" id="a_${r.id}" value="0" min="0"></td><td><select id="bs_${r.id}">${sOpt}</select></td><td><select id="bt_${r.id}">${sOpt}</select></td></tr>`).join('');
   document.getElementById('rfHaftalikGovde').innerHTML = RF_SATIRLAR.map(r => `<tr><td style="font-weight:700">${r.hAd}</td><td><input type="number" id="h_${r.id}" value="0" min="0" style="font-weight:800"></td></tr>`).join('');
 }
- function kilitKontrol() { if (kilitli) { alert('Sayfa kilitli! İşlem yapmak için üstten Yönetici Kilidini açın.'); return false; } return true; }
+
+function kilitKontrol() { if (kilitli) { alert('Sayfa kilitli! İşlem yapmak için üstten Yönetici Kilidini açın.'); return false; } return true; }
 function kilitDegistir() {
   if (!kilitli) { kilitli = true; } else { let p = prompt('Yönetici PIN şifresini girin:'); if (p !== yoneticiPin) return alert('Hatalı PIN!'); kilitli = false; }
   const b = document.getElementById('kilitBtn');
@@ -355,7 +356,8 @@ function rfSekmeSec(s) {
   document.getElementById('rfTabHaftalikBtn').className = s === 'haftalik' ? 'btn btn-kirmizi' : 'btn btn-gri';
   if (s === 'haftalik') haftalikOtomatikTopla(false);
 }
- function sayacGuncelle() {
+
+function sayacGuncelle() {
   const L = veri.akimListesi || [];
   document.getElementById('sayacHazir').textContent = L.filter(x => x.durum === 'Hazırlandı').length;
   document.getElementById('sayacHazirlik').textContent = L.filter(x => x.durum === 'Hazırlıkta').length;
@@ -376,22 +378,62 @@ function tabloCiz(zorlaAc) {
   const liste = (veri.akimListesi || []).map((x, i) => ({ ...x, idx: i })).filter(x => (!sec || x.ebat === sec) && (!durumFiltre || x.durum === durumFiltre) && (!ara || JSON.stringify(x).toLowerCase().includes(ara)));
   document.getElementById('akimGovde').innerHTML = liste.map(x => `<tr><td>${x.profil||''}</td><td><b>${x.ebat||''}</b></td><td>${x.paso||''}</td><td>${x.giris||''}</td><td>${x.cikis||''}</td><td>${x.ortak||x.aciklamaUst||x.aciklamaAlt||''}</td><td><button class="btn ${x.durum==='Hazırlandı'?'btn-yesil':x.durum==='Hazırlıkta'?'btn-turuncu':'btn-gri'}" onclick="durumDegis(${x.idx})">${x.durum||'Beklemede'}</button></td><td><button class="btn btn-kirmizi" onclick="kayitSil(${x.idx})">Sil</button></td></tr>`).join('');
 }
-<div id="b1EnvAlan" style="display:none">
-    <div class="form-grid" style="margin-bottom:6px">
-      <input type="text" id="envAra" placeholder="Envanter kalemi, profil veya kasa adı ara..." oninput="envanterCiz()">
-      <input type="text" id="envYeniOlcu" placeholder="Profil / Seri (Örn: 55 KÖŞEBENT)">
-      <input type="text" id="envYeniAd" placeholder="Kasa / Malzeme Adı (Örn: HZ 1 PASO 1 GRŞ)">
-      <input type="number" id="envYeniStok" placeholder="Stok" value="1" min="0">
-      <input type="number" id="envYeniOrtak" placeholder="Ortak" value="0" min="0">
-      <button class="btn btn-yesil" onclick="envanterEkle()">+ Envantere Ekle</button>
-    </div>
-    <div class="tablo-sar">
-      <table>
-        <thead><tr><th>#</th><th>Profil / Seri</th><th>Malzeme / Kasa Adı</th><th style="text-align:center">Stok Adedi</th><th style="text-align:center">Ortak Kasa</th><th style="text-align:center">İşlem</th></tr></thead>
-        <tbody id="envGovde"></tbody>
-      </table>
-    </div>
-  </div>function kayitEkle() {
+
+function envanterCiz() {
+  const araEl = document.getElementById('envAra') || document.getElementById('envArama');
+  const ara = (araEl ? araEl.value : '').toLowerCase().trim();
+  const liste = (veri.envanterListesi || []).map((x, i) => ({ ...x, idx: i })).filter(x => !ara || JSON.stringify(x).toLowerCase().includes(ara));
+  document.getElementById('envGovde').innerHTML = liste.map((x, i) => `
+    <tr>
+      <td>${i + 1}</td>
+      <td>${x.olcu || x.kategori || ''}</td>
+      <td><b>${x.ad || x.ebat || ''}</b></td>
+      <td style="text-align:center;white-space:nowrap">
+        <button class="btn btn-kirmizi" style="padding:2px 7px" onclick="envanterDegerDegis(${x.idx}, 'stok', -1)">-</button>
+        <b style="display:inline-block;min-width:24px;text-align:center">${Number(x.stok) || 0}</b>
+        <button class="btn btn-yesil" style="padding:2px 7px" onclick="envanterDegerDegis(${x.idx}, 'stok', 1)">+</button>
+      </td>
+      <td style="text-align:center;white-space:nowrap">
+        <button class="btn btn-kirmizi" style="padding:2px 7px" onclick="envanterDegerDegis(${x.idx}, 'ortak', -1)">-</button>
+        <b style="display:inline-block;min-width:24px;text-align:center">${Number(x.ortak) || 0}</b>
+        <button class="btn btn-mavi" style="padding:2px 7px" onclick="envanterDegerDegis(${x.idx}, 'ortak', 1)">+</button>
+      </td>
+      <td style="text-align:center"><button class="btn btn-gri" style="padding:2px 6px" onclick="envanterSil(${x.idx})">Sil</button></td>
+    </tr>`).join('');
+}
+function envanterDegerDegis(i, alan, fark) {
+  if (!kilitKontrol()) return;
+  const mevcut = Number(veri.envanterListesi[i][alan]) || 0;
+  veri.envanterListesi[i][alan] = Math.max(0, mevcut + fark);
+  envanterCiz();
+  bulutaKaydet();
+}
+function envanterEkle() {
+  if (!kilitKontrol()) return;
+  const olcu = (document.getElementById('envYeniOlcu')?.value || '').trim();
+  const ad = (document.getElementById('envYeniAd')?.value || '').trim();
+  if (!ad) return alert('Malzeme / Kasa adını yazın!');
+  veri.envanterListesi.unshift({
+    id: Date.now(),
+    olcu,
+    ad,
+    stok: Math.max(0, Number(document.getElementById('envYeniStok')?.value) || 0),
+    ortak: Math.max(0, Number(document.getElementById('envYeniOrtak')?.value) || 0)
+  });
+  if (document.getElementById('envYeniOlcu')) document.getElementById('envYeniOlcu').value = '';
+  if (document.getElementById('envYeniAd')) document.getElementById('envYeniAd').value = '';
+  sayacGuncelle();
+  envanterCiz();
+  bulutaKaydet();
+}
+function envanterSil(i) {
+  if (!kilitKontrol() || !confirm('Bu envanter kalemi silinsin mi?')) return;
+  veri.envanterListesi.splice(i, 1);
+  sayacGuncelle();
+  envanterCiz();
+  bulutaKaydet();
+}
+ function kayitEkle() {
   if (!kilitKontrol()) return;
   const ebat = document.getElementById('yeniEbat').value.trim(); if (!ebat) return alert('Ebat / Seri yazın!');
   veri.akimListesi.unshift({ profil: document.getElementById('yeniProfil').value, ebat, paso: document.getElementById('yeniPaso').value.trim(), giris: document.getElementById('yeniGiris').value.trim(), cikis: document.getElementById('yeniCikis').value.trim(), ortak: document.getElementById('yeniOrtak').value.trim(), durum: 'Beklemede' });
@@ -402,6 +444,7 @@ function durumDegis(i) { if (!kilitKontrol()) return; const s = ['Beklemede','Ha
 function kayitSil(i) { if (!kilitKontrol() || !confirm('Kayıt silinsin mi?')) return; veri.akimListesi.splice(i, 1); sayacGuncelle(); tabloCiz(true); bulutaKaydet(); }
 function tumunuBeklemedeYap() { if (!kilitKontrol() || !confirm('Tümü Beklemede yapılsın mı?')) return; veri.akimListesi.forEach(x => x.durum = 'Beklemede'); sayacGuncelle(); tabloCiz(true); bulutaKaydet(); }
 function listeyiTemizle() { if (!kilitKontrol() || !confirm('Tüm liste silinsin mi?')) return; veri.akimListesi = []; sayacGuncelle(); tabloCiz(false); bulutaKaydet(); }
+
 function haftaAraligi(tarihStr) {
   const d = tarihStr ? new Date(tarihStr) : new Date(), gun = d.getDay() || 7;
   const pzt = new Date(d); pzt.setDate(d.getDate() - gun + 1);
@@ -419,7 +462,7 @@ function haftalikOtomatikTopla(uyariVer) {
 }
 function raporKaydet() {
   if (!kilitKontrol()) return;
-  const tarih = document.getElementById('rfTarih').value, vardiya = document.getElementById('rfVardiya').value, personel = document.getElementById('rfPersonel').value.trim(), hafta = document.getElementById('rfHafta').value.trim();
+  const tarih = document.getElementById('rfTarih').value, vardiya = document.getElementById('rfVardiya').value, personel = document.getElementById('rfPersonel').value.trim(), hafta = (document.getElementById('rfHafta')?.value || '').trim();
   if (aktifRfSekme === 'gunluk') {
     const kalemler = {};
     RF_SATIRLAR.forEach(r => { kalemler[r.id] = { urun: document.getElementById('u_'+r.id).value, adet: Number(document.getElementById('a_'+r.id).value)||0, bas: document.getElementById('bs_'+r.id).value, bit: document.getElementById('bt_'+r.id).value }; });
@@ -434,7 +477,7 @@ function raporKaydet() {
 }
 function raporYukle(id, tip) {
   const r = (tip === 'gunluk' ? veri.gunlukRaporlar : veri.haftalikRaporlar).find(x => x.id === id); if (!r) return;
-  duzenlenenRaporId = r.id; rfSekmeSec(tip); document.getElementById('rfTarih').value = r.tarih||''; document.getElementById('rfPersonel').value = r.personel||''; document.getElementById('rfHafta').value = r.hafta||'';
+  duzenlenenRaporId = r.id; rfSekmeSec(tip); document.getElementById('rfTarih').value = r.tarih||''; document.getElementById('rfPersonel').value = r.personel||''; if (document.getElementById('rfHafta')) document.getElementById('rfHafta').value = r.hafta||'';
   if (tip === 'gunluk') { document.getElementById('rfVardiya').value = r.vardiya||''; document.getElementById('rfAciklama').value = r.aciklama||''; RF_SATIRLAR.forEach(s => { const k = r.kalemler?.[s.id]||{}; document.getElementById('u_'+s.id).value = k.urun||''; document.getElementById('a_'+s.id).value = k.adet||0; document.getElementById('bs_'+s.id).value = k.bas||''; document.getElementById('bt_'+s.id).value = k.bit||''; }); }
   else { document.getElementById('rfHaftalikNot').value = r.aciklama||''; RF_SATIRLAR.forEach(s => { document.getElementById('h_'+s.id).value = r.kalemler?.[s.id]||0; }); }
   git('bolum3');
@@ -469,7 +512,7 @@ async function buluttanYukle() {
   try { const res = await fetch(u + '/kocaerA2.json'); const d = await res.json(); if (d) { if (d.headere) veri.akimListesi = d.headere; if (d.envanter) veri.envanterListesi = d.envanter; if (d.raporlar && Array.isArray(d.raporlar)) veri.gunlukRaporlar = d.raporlar; if (d.haftalikRaporlar) veri.haftalikRaporlar = d.haftalikRaporlar; localStorage.setItem(DB_KEY, JSON.stringify(veri)); } document.getElementById('bulutDurum').textContent = 'Buluttan Yüklendi ✓'; } catch { document.getElementById('bulutDurum').textContent = 'Yerel Yüklendi'; }
   sayacGuncelle(); tabloCiz(false); envanterCiz(); raporListesiCiz();
 }
-window.onload = () => { const bugun = new Date(); document.getElementById('rfTarih').value = bugun.toISOString().slice(0,10); const hNo = Math.ceil((((bugun - new Date(bugun.getFullYear(),0,1))/86400000) + new Date(bugun.getFullYear(),0,1).getDay()+1)/7); document.getElementById('rfHafta').value = hNo + '-' + bugun.getFullYear(); tablolariKur(); buluttanYukle(); };
+window.onload = () => { const bugun = new Date(); document.getElementById('rfTarih').value = bugun.toISOString().slice(0,10); const hNo = Math.ceil((((bugun - new Date(bugun.getFullYear(),0,1))/86400000) + new Date(bugun.getFullYear(),0,1).getDay()+1)/7); if (document.getElementById('rfHafta')) document.getElementById('rfHafta').value = hNo + '-' + bugun.getFullYear(); tablolariKur(); buluttanYukle(); };
 </script>
 </body>
 </html>
